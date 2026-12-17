@@ -6,6 +6,7 @@
       "@nl/domain": ["packages/domain/src/index.ts"],
       "@nl/ingest": ["packages/ingest/src/index.ts"],
       "@nl/marketdata": ["packages/marketdata/src/index.ts"],
+      "@nl/documents": ["packages/documents/src/index.ts"],
       "@nl/analysis": ["packages/analysis/src/index.ts"],
       "@nl/report": ["packages/report/src/index.ts"],
       "@nl/pipeline": ["packages/pipeline/src/index.ts"]

@@ -6,7 +6,7 @@ export interface SheetTable {
 
 /** Origen del portafolio. Un solo método: leer y devolver la tabla tal cual. */
 export interface SheetSource {
-  readonly name: 'fixtures' | 'csv' | 'gsheets';
+  readonly name: 'fixtures' | 'csv' | 'xlsx' | 'gsheets';
   readonly ref: string;
   read(): Promise<SheetTable>;
 }

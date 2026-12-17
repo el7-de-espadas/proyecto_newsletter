@@ -24,7 +24,8 @@ async function main(): Promise<void> {
   const result = await runNewsletter({
     configPath: args.configPath,
     source: args.source,
-    csvPath: args.csvPath,
+    filePath: args.csvPath,
+    sheetName: args.sheetName,
     spreadsheetId: args.spreadsheetId,
     range: args.range,
     asOf: args.asOf,

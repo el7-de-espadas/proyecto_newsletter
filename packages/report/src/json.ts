@@ -1,4 +1,10 @@
-import { SCHEMA_VERSION, type DisplayTotals, type LookThrough, type PeriodAnalysis } from '@nl/domain';
+import {
+  SCHEMA_VERSION,
+  type DisplayTotals,
+  type DocumentRecord,
+  type LookThrough,
+  type PeriodAnalysis,
+} from '@nl/domain';
 
 export interface NewsletterMeta {
   title: string;
@@ -12,6 +18,8 @@ export interface NewsletterMeta {
   display?: DisplayTotals[];
   /** Descomposición en subyacentes; `null` cuando está desactivada. */
   lookThrough?: LookThrough | null;
+  /** Fichas técnicas consultadas (columna `link`), con su trazabilidad. */
+  documents?: DocumentRecord[];
 }
 
 export const METHODOLOGY = {
@@ -27,6 +35,8 @@ export const METHODOLOGY = {
     'los cálculos se hacen en la moneda base; cada extremo de la ventana se convierte con el tipo de cambio de su fecha, así que la variación en moneda de presentación incluye el efecto cambiario.',
   lookThrough:
     'peso efectivo del subyacente = Σ (valor del vehículo × peso dentro del vehículo) + posición directa, sobre el valor total del portafolio. Requiere composición del vehículo (manual o fuente externa) y no descuenta doble contabilidad entre vehículos distintos.',
+  documents:
+    'las fichas técnicas enlazadas en la columna `link` se descargan y se parsean (PDF/HTML/XLSX). Una ficha trae un solo VL: el retorno se calcula con el historial local de VL del instrumento.',
 } as const;
 
 /**
@@ -48,6 +58,7 @@ export function buildNewsletterDocument(analysis: PeriodAnalysis, meta: Newslett
     totals: analysis.totals,
     display: meta.display ?? [],
     lookThrough: meta.lookThrough ?? null,
+    documents: meta.documents ?? [],
     movers: {
       gainers: analysis.gainers,
       losers: analysis.losers,

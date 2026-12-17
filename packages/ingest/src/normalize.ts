@@ -22,6 +22,7 @@ const CANONICAL_KEYS = [
   'sector',
   'country',
   'assetClass',
+  'link',
 ] as const;
 
 export type CanonicalKey = (typeof CANONICAL_KEYS)[number];
@@ -39,6 +40,7 @@ const FALLBACK_ALIASES: Record<CanonicalKey, string[]> = {
   sector: ['sector', 'sectorial'],
   country: ['pais', 'country', 'domicilio'],
   assetClass: ['claseactivo', 'clasedeactivo', 'assetclass', 'tipoactivo', 'categoria'],
+  link: ['link', 'url', 'enlace', 'ficha', 'fichatecnica', 'documento', 'pagina', 'web'],
 };
 
 const KIND_ALIASES: Record<string, InstrumentKind> = {
@@ -157,7 +159,7 @@ export interface NormalizeOptions {
   baseCurrency: string;
   portfolioName: string;
   columns: Record<string, string>;
-  source: { kind: 'fixtures' | 'csv' | 'gsheets'; ref: string };
+  source: { kind: 'fixtures' | 'csv' | 'xlsx' | 'gsheets'; ref: string };
 }
 
 function slug(value: string): string {
@@ -229,6 +231,14 @@ export function toSnapshot(table: SheetTable, options: NormalizeOptions): Portfo
 
     const kind = normalizeKind(cell(row, 'kind') || cell(row, 'assetClass'));
     const id = symbol || isin || slug(name);
+    const linkRaw = cell(row, 'link');
+    // Acepta URL http(s)/file o una ruta relativa (solo se descarga si documents.allowLocalFiles=true).
+    const isUrl = /^(https?|file):\/\//i.test(linkRaw);
+    const isRelativePath = linkRaw !== '' && !linkRaw.includes(':') && /^[.\w][\w./\\ -]*$/.test(linkRaw);
+    const link = isUrl || isRelativePath ? linkRaw : '';
+    if (linkRaw !== '' && link === '') {
+      warnings.push(`Fila ${rowNumber}: link ignorado (no es http/https ni ruta local): "${linkRaw.slice(0, 60)}"`);
+    }
 
     const instrument: Instrument = {
       id,
@@ -240,6 +250,7 @@ export function toSnapshot(table: SheetTable, options: NormalizeOptions): Portfo
       ...(cell(row, 'sector') ? { sector: cell(row, 'sector') } : {}),
       ...(cell(row, 'country') ? { country: cell(row, 'country').toUpperCase() } : {}),
       ...(cell(row, 'assetClass') ? { assetClass: cell(row, 'assetClass') } : {}),
+      ...(link ? { link } : {}),
     };
 
     const existing = merged.get(id);

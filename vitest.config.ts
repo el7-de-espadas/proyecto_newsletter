@@ -9,6 +9,7 @@ export default defineConfig({
       '@nl/domain': resolvePath('./packages/domain/src/index.ts'),
       '@nl/ingest': resolvePath('./packages/ingest/src/index.ts'),
       '@nl/marketdata': resolvePath('./packages/marketdata/src/index.ts'),
+      '@nl/documents': resolvePath('./packages/documents/src/index.ts'),
       '@nl/analysis': resolvePath('./packages/analysis/src/index.ts'),
       '@nl/report': resolvePath('./packages/report/src/index.ts'),
       '@nl/pipeline': resolvePath('./packages/pipeline/src/index.ts'),

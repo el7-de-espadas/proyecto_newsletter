@@ -1,7 +1,8 @@
 export interface CliArgs {
   configPath: string;
-  source: 'fixtures' | 'csv' | 'gsheets';
+  source: 'fixtures' | 'csv' | 'xlsx' | 'gsheets';
   csvPath?: string;
+  sheetName?: string;
   spreadsheetId?: string;
   range?: string;
   asOf?: string;
@@ -12,8 +13,9 @@ export interface CliArgs {
 
 export const USAGE = `Uso: pnpm newsletter -- [opciones]
 
-  --source <fixtures|csv|gsheets>  Origen del portafolio (por defecto: fixtures)
-  --file <ruta>                    CSV del portafolio (--source csv)
+  --source <fixtures|csv|xlsx|gsheets>  Origen del portafolio (por defecto: fixtures)
+  --file <ruta>                    CSV o Excel del portafolio (--source csv | xlsx)
+  --sheet-name <nombre>            Pestaña del Excel (por defecto: la primera)
   --sheet <id>                     ID de la hoja de Google (--source gsheets)
   --range <A1>                     Rango de la hoja (por defecto: A1:Z1000)
   --as-of <YYYY-MM-DD>             Fecha de corte (por defecto: hoy en la zona configurada)
@@ -23,7 +25,7 @@ export const USAGE = `Uso: pnpm newsletter -- [opciones]
   --help                           Muestra esta ayuda
 `;
 
-const SOURCES = ['fixtures', 'csv', 'gsheets'] as const;
+const SOURCES = ['fixtures', 'csv', 'xlsx', 'gsheets'] as const;
 
 /** Parseo mínimo de argumentos: sin dependencias, con validación explícita. */
 export function parseArgs(argv: string[]): CliArgs {
@@ -58,6 +60,9 @@ export function parseArgs(argv: string[]): CliArgs {
       }
       case '--file':
         args.csvPath = takeValue();
+        break;
+      case '--sheet-name':
+        args.sheetName = takeValue();
         break;
       case '--sheet':
         args.spreadsheetId = takeValue();

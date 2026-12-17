@@ -4,6 +4,7 @@ Pipeline que lee el portafolio desde un Google Sheet, resuelve el precio de cada
 
 - **Moneda base USD**, con publicación adicional en **COP** (tipo de cambio de cada fecha).
 - **Look-through**: descompone ETFs y fondos en sus subyacentes y consolida el peso efectivo de cada uno.
+- **Ficha técnica enlazada (`link`)**: descarga la ficha (PDF/HTML/XLSX) de cada fondo/bono, extrae VL y composición, y deja constancia en `documents[]`.
 - **Nunca inventa precios**: falta un dato → `unresolved`, baja la cobertura y el run se marca `degraded`.
 
 Estado: fases 0–3 ejecutables y verificadas; fase 1 (lectura real del sheet) esperando credenciales. Plan y arquitectura en `docs/`.
@@ -32,6 +33,7 @@ packages/
   domain/       esquemas zod, números, fechas, errores
   ingest/       Google Sheets / CSV -> PortfolioSnapshot canónico
   marketdata/   proveedores de precios, FX, composición de ETFs/fondos, cache
+  documents/    descarga y parseo de fichas (PDF/HTML/XLSX), historial de VL
   analysis/     retornos, contribución, desgloses, concentración, look-through
   report/       newsletter.json / .md / .html
   pipeline/     orquestación + manifest

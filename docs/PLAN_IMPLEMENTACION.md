@@ -39,8 +39,22 @@ Aprobado el enfoque y adelantadas partes de las fases 1, 2, 3 y 3b:
 | Moneda base USD + presentación en COP con FX por fecha | ✅ `display.currencies` |
 | Look-through de ETFs/fondos (Yahoo `topHoldings` + composición manual) | ✅ `lookThrough` |
 | Lectura real de Google Sheets | ⏳ pendiente de tus credenciales |
-| Bonos por ISIN con precio automático | ⏳ sin fuente pública: override manual |
-| Fichas PDF | ⏳ fase 4 |
+| Bonos por ISIN con precio automático | ⏳ sin fuente pública: override manual o ficha enlazada |
+| **Columna `link` + descarga y parseo de fichas (PDF/HTML/XLSX)** | ✅ `packages/documents`, `documents` en config |
+| **Entrada Excel `.xlsx`** (`--source xlsx`) | ✅ `XlsxFileSource` |
+| **Historial local de VL** para retorno con fichas semanales | ✅ `navHistoryPath` + `navHistorySeedPaths` |
+
+### Refactor pendiente tras el cambio de `link`
+
+| # | Punto | Por qué importa | Propuesta |
+|---|---|---|---|
+| R1 | **Persistencia del historial de VL en CI** | En GitHub Actions el runner es efímero: sin persistir `nav-history.json` cada run arranca solo con la semilla y los fondos quedan sin retorno | Decidir: commit a rama `state`, artefacto cacheado (`actions/cache`, ojo a la expiración de 7 días) o `overrides` semanales |
+| R2 | **Adaptadores de ficha por emisor** | El parser genérico cubre tablas simples; PDFs reales suelen traer dos columnas o tablas partidas | Registro `host → extractor` + `extractTextItems` (unpdf) para reconstruir tablas por coordenadas; guardar el texto extraído en el `documents[].notes` o en caché para depurar |
+| R3 | **URL de ficha que cambia cada mes** | Si el link apunta a un PDF con fecha en la URL, hay que actualizarlo a mano cada mes | Soportar `link` a la *página* de documentos y resolver el último PDF, o plantilla con `{mes}` |
+| R4 | **Lista blanca de dominios** | Hoy se bloquean IPs privadas; falta limitar a dominios conocidos si el sheet lo edita más gente | `documents.allowedHosts` en config (opcional) |
+| R5 | **`.xls` antiguo** | `exceljs` solo lee `.xlsx/.xlsm` | Pedir exportación `.xlsx` o añadir lector `.xls` si aparece |
+| R6 | **`documents[]` en el manifest** | El manifest no resume cuántas fichas ok/error | Añadir `documents: { parsed, failed }` |
+| R7 | **Limpiar alias `csvPath`** | Quedó `csvPath` como alias de `filePath` | Eliminar en la próxima limpieza |
 
 ## Fase 1 — Datos reales del portafolio (2–3 días)
 

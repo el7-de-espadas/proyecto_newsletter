@@ -19,7 +19,8 @@ Salida en `runs\<fecha>\{newsletter.json, newsletter.md, newsletter.html, manife
 |---|---|---|
 | Fixture local (demo/tests) | `--source fixtures` | nada |
 | CSV exportado del sheet | `--source csv --file ruta\cartera.csv` | el archivo |
-| Google Sheets | `--source gsheets --sheet <ID> --range "Cartera!A1:J200"` | credenciales |
+| Excel exportado del sheet | `--source xlsx --file ruta\cartera.xlsx [--sheet-name Cartera]` | el archivo |
+| Google Sheets | `--source gsheets --sheet <ID> --range "Cartera!A1:K200"` | credenciales |
 
 Si quieres precios de mercado reales sin credenciales, usa `config/newsletter.config.yahoo.json`
 (orden de proveedores `overrides` → `yahoo`, sin fixtures):
@@ -42,6 +43,26 @@ pnpm newsletter -- --config config/newsletter.config.yahoo.json --source csv --f
   "minVehicleWeightPct": 0.5                    // ignora vehículos muy pequeños al descomponer
 }
 ```
+
+## 2.2 Fichas técnicas (`link`) e historial de VL
+
+```jsonc
+"documents": {
+  "enabled": true,
+  "cacheDir": "runs/.cache/documents",
+  "cacheTtlHours": 168,                 // 7 días
+  "timeoutMs": 20000,
+  "maxBytes": 15000000,
+  "allowLocalFiles": false,             // true solo en demo/tests
+  "navHistoryPath": "runs/.cache/nav-history.json",
+  "navHistorySeedPaths": ["config/nav-history-seed.json"]  // VL iniciales (opcional)
+}
+```
+
+- Cada posición con `link` se descarga una vez por run; el resultado queda en `newsletter.json → documents[]`.
+- **En CI el runner es efímero**: `nav-history.json` y la cache se pierden entre runs salvo que se persistan
+  (pendiente R1 en `docs/PLAN_IMPLEMENTACION.md`). Mientras tanto, la primera semana de cada fondo se siembra con
+  `navHistorySeedPaths` o con `config/overrides.json`.
 
 ## 3. Credenciales de Google Sheets (una sola vez)
 
@@ -97,7 +118,10 @@ schtasks /Create /TN "NewsletterSemanal" /SC WEEKLY /D MON /ST 06:00 ^
 | `coveragePct` bajo | tickers no mapeados a símbolo del proveedor | añadir a `config/symbol-map.json` o `config/overrides.json` |
 | `AAPL: sin dato en la fecha exacta` | mercado cerrado / festivo | warning esperado, no es error |
 | Yahoo devuelve 429 | límite de peticiones | subir `providers.cacheTtlHours`, bajar concurrencia |
-| Yahoo devuelve 404 para un fondo | se pasó un ISIN como símbolo; Yahoo no resuelve ISIN | añadir `config/overrides.json` con el VL de la ficha |
+| Yahoo devuelve 404 para un fondo | se pasó un ISIN como símbolo; Yahoo no resuelve ISIN | poner el `link` de la ficha en el sheet (o `config/overrides.json`) |
+| `documents[].status = "error"` | link roto, 404/403, PDF escaneado sin texto o `allowLocalFiles=false` | revisar la URL y el mensaje en `notes` |
+| `documents[].status = "fetched-not-parsed"` | descargó pero el parser no encontró VL ni tabla | el PDF tendrá otro layout → ver R2 (adaptadores por emisor) |
+| Fondo sin retorno la primera semana | la ficha solo trae el VL de hoy y no hay VL anterior | sembrar `navHistorySeedPaths` o usar `overrides` |
 | `lookThrough.decompositionPct` bajo | el fondo no tiene composición (ni manual ni en Yahoo) | añadir la entrada en `config/composiciones.json` |
 | `display` vacío o sin COP | no hubo tipo de cambio `USDCOP=X` para la ventana | revisar el aviso del run y reintentar con `--refresh` |
 | Columnas faltantes | el sheet cambió de encabezados | actualizar `sheet.columns` (ver `docs/PLANTILLA_SHEET.md`) |

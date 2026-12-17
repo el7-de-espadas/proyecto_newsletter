@@ -24,7 +24,14 @@ describe('runNewsletter (modo fixtures, end to end)', () => {
       totals: { periodReturnPct: number; startValue: number; endValue: number };
       display: Array<{ currency: string; fxRate: number; endValue: number }>;
       lookThrough: { enabled: boolean; decompositionPct: number; rows: Array<{ name: string; effectivePct: number }> };
-      movers: { all: unknown[] };
+      movers: { all: Array<{ instrumentId: string; source: string; quality: string }> };
+      documents: Array<{
+        instrumentId: string;
+        url: string;
+        status: string;
+        nav?: { value: number; date?: string };
+        compositionEntries: number;
+      }>;
       methodology: Record<string, string>;
     };
 
@@ -45,11 +52,25 @@ describe('runNewsletter (modo fixtures, end to end)', () => {
     const apple = json.lookThrough.rows.find((row) => row.name === 'Apple Inc.');
     expect(apple?.effectivePct).toBe(26.18);
 
+    // La ficha técnica enlazada en el sheet resolvió el fondo (VL + composición).
+    expect(json.documents).toHaveLength(1);
+    const ficha = json.documents[0];
+    expect(ficha?.instrumentId).toBe('ES0113900J37');
+    expect(ficha?.status).toBe('parsed');
+    expect(ficha?.url).toContain('fondo-renta-fija.html');
+    expect(ficha?.nav?.value).toBe(15.42);
+    expect(ficha?.compositionEntries).toBe(4);
+
+    const fund = json.movers.all.find((m) => m.instrumentId === 'ES0113900J37');
+    expect(fund?.source).toBe('factsheet');
+    expect(fund?.quality).toBe('medium');
+
     const markdown = await readFile(join(outDir, 'newsletter.md'), 'utf8');
     expect(markdown).toContain('# Newsletter semanal de portafolio');
     expect(markdown).toContain('## Subyacentes consolidados (look-through)');
     expect(markdown).toContain('**COP**');
     expect(markdown).toContain('## Configuración del portafolio');
+    expect(markdown).toContain('## Fichas técnicas consultadas');
 
     const html = await readFile(join(outDir, 'newsletter.html'), 'utf8');
     expect(html).toContain('<!doctype html>');

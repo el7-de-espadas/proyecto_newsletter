@@ -32,7 +32,8 @@ Archivo listo para copiar: **`fixtures/plantilla-cartera.csv`** (ábrelo con Exc
 | 8 | `sector` | recomendada | `Tecnologia` | Desglose sectorial |
 | 9 | `pais` | recomendada | `US`, `IE` | Desglose geográfico |
 | 10 | `clase_activo` | recomendada | `Renta variable` | Desglose por clase |
-| 11 | `precio` | opcional | `338.77` | Si no tienes `valor_mercado`, se calcula `cantidad × precio` |
+| 11 | `link` | sí para fondos y bonos | `https://…/ficha.pdf` | Ficha técnica: de ahí salen el VL y la composición (§6) |
+| 12 | `precio` | opcional | `338.77` | Si no tienes `valor_mercado`, se calcula `cantidad × precio` |
 
 \* Al menos una de `ticker` o `isin`.
 \*\* Obligatoria salvo que existan `cantidad` y `precio`.
@@ -42,13 +43,13 @@ Los nombres se pueden cambiar (`nombrecito`, `Valor de Mercado`, `Ticker`…): e
 ## 3. Ejemplo completo (6 posiciones, USD base)
 
 ```csv
-nombre;ticker;isin;tipo;cantidad;valor_mercado;moneda;sector;pais;clase_activo
-Apple Inc.;AAPL;US0378331005;accion;150;50815,50;USD;Tecnologia;US;Renta variable
-Microsoft Corp.;MSFT;US5949181045;accion;60;28338,00;USD;Tecnologia;US;Renta variable
-iShares Core MSCI World;IWDA.AS;IE00B4L5Y983;etf;320;47641,33;EUR;Multisector;IE;Renta variable
-Fondo Renta Fija Global;;ES0113900J37;fondo;1200;21686,69;EUR;Renta fija;ES;Renta fija
-Bono Soberano US 2032;US91282CJL63;;bono;500;49550,00;USD;Renta fija;US;Renta fija
-Liquidez USD;;;;1;5200,00;USD;;;Efectivo
+nombre;ticker;isin;tipo;cantidad;valor_mercado;moneda;sector;pais;clase_activo;link
+Apple Inc.;AAPL;US0378331005;accion;150;50815,50;USD;Tecnologia;US;Renta variable;
+Microsoft Corp.;MSFT;US5949181045;accion;60;28338,00;USD;Tecnologia;US;Renta variable;
+iShares Core MSCI World;IWDA.AS;IE00B4L5Y983;etf;320;47641,33;EUR;Multisector;IE;Renta variable;
+Fondo Renta Fija Global;;ES0113900J37;fondo;1200;21686,69;EUR;Renta fija;ES;Renta fija;https://gestora.example/fondos/ES0113900J37/ficha.pdf
+Bono Soberano US 2032;US91282CJL63;;bono;500;49550,00;USD;Renta fija;US;Renta fija;https://emisor.example/bono/US91282CJL63
+Liquidez USD;;;;1;5200,00;USD;;;Efectivo;
 ```
 
 Nota: `valor_mercado` va en **USD** (moneda base) aunque el instrumento cotice en EUR; así los pesos del portafolio cuadran con lo que ves en tu extracto. El pipeline recalcula los valores del periodo con los precios de mercado y convierte con el FX del día.
@@ -58,8 +59,8 @@ Nota: `valor_mercado` va en **USD** (moneda base) aunque el instrumento cotice e
 | Tipo | Precio que se busca | Si no aparece |
 |---|---|---|
 | `accion`, `etf` | Yahoo por ticker (`AAPL`, `IWDA.AS`, `SAN.MC`…) | queda en `unresolved` y baja la cobertura |
-| `fondo` | Yahoo no resuelve ISIN (verificado: HTTP 404) → `config/overrides.json` con el VL de la ficha | `unresolved` con el motivo en el JSON |
-| `bono` | No hay fuente pública genérica por ISIN → `overrides.json` con el precio de cierre | `unresolved` |
+| `fondo` | Primero su **ficha técnica** (columna `link`); si no hay link, Yahoo no resuelve ISIN (HTTP 404) → `overrides.json` | `unresolved` con el motivo en el JSON |
+| `bono` | Su **ficha técnica** (`link`) o `overrides.json` con el precio de cierre; no hay fuente pública genérica por ISIN | `unresolved` |
 | `liquidez` | No aplica: vale lo que diga la hoja y su retorno es 0 por definición | — |
 
 **Overrides** (`config/overrides.json`, no se versiona porque lleva precios):
@@ -87,12 +88,46 @@ pnpm newsletter -- --source gsheets --range "Cartera!A1:K300" --as-of 2026-12-10
 
 6. Lee `runs\<fecha>\manifest.json`: si hay columnas mal mapeadas lo dice con nombre y apellido, y `newsletter.json` lista las filas descartadas con su motivo.
 
-## 6. Composición para el look-through
+## 6. Columna `link`: qué hace el pipeline con ella
+
+Para cada posición con `link`, el run:
+
+1. **Descarga** el documento (PDF, HTML o XLSX) con timeout, tamaño máximo y caché en disco (7 días).
+2. **Extrae el texto** (PDF con `unpdf`, HTML conservando celdas, XLSX por hojas).
+3. **Busca** el valor liquidativo (VL/NAV) con su fecha y la **tabla de composición** (nombre + peso %) si existe.
+4. **Usa el VL** como precio del instrumento (fuente `factsheet`, calidad `medium`) y la **composición** para el look-through.
+5. Deja **constancia** en `newsletter.json` → `documents[]` (URL, fecha de descarga, hash, VL detectado, nº de líneas) y en la sección «Fichas técnicas consultadas».
+
+**Detalle importante:** una ficha trae **un solo** VL (la foto del día). Para calcular el retorno del periodo hace falta el VL anterior, así que el pipeline mantiene un **historial local** (`documents.navHistoryPath`):
+
+- Cada run añade el VL del día → desde la segunda semana hay dos puntos.
+- La primera vez se arranca con `documents.navHistorySeedPaths` (JSON con el VL de la semana previa) o con `config/overrides.json`.
+
+```json
+{ "ES0113900J37": [ { "date": "2026-12-03", "value": 15.31, "currency": "EUR" } ] }
+```
+
+**Seguridad:** solo URLs `http(s)`; se bloquean IPs privadas/localhost y esquemas como `javascript:`. Las rutas locales solo se permiten con `documents.allowLocalFiles: true` (demo y pruebas).
+
+Si el link no se puede leer o no contiene VL, la posición queda en `unresolved` con el motivo exacto — no se inventa nada.
+
+### 6.1 Excel
+
+El mismo formato sirve para un libro `.xlsx`/`.xlsm`:
+
+```cmd
+pnpm newsletter -- --source xlsx --file cartera.xlsx --sheet-name Cartera --as-of 2026-12-10
+```
+
+Si la celda `link` es un hipervínculo de Excel con texto visible distinto («Ver ficha» → `https://…`), se toma la URL.
+
+## 7. Composición para el look-through
 
 El desglose de "qué hay dentro" de cada fondo/ETF se toma, en este orden, de:
 
 1. `config/composiciones.json` (lo que pongas tú, manda).
-2. Yahoo `topHoldings` (solo ETFs que Yahoo cubra; trae las mayores posiciones).
+2. La **composición de la ficha técnica** enlazada en `link`.
+3. Yahoo `topHoldings` (solo ETFs que Yahoo cubra; trae las mayores posiciones).
 
 ```json
 {

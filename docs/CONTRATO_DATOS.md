@@ -21,6 +21,7 @@ Una fila por posición. La primera fila son encabezados. El orden de las columna
 | `sector` | no | texto | `Tecnología` | Para el desglose sectorial |
 | `country` | no | ISO-3166-1 alfa-2 o texto | `US` | Para el desglose geográfico |
 | `assetClass` | no | texto | `Renta variable` | Si falta, se usa `kind` |
+| `link` | sí para fondos/bonos | URL | `https://…/ficha.pdf` | Ficha técnica (PDF/HTML/XLSX): de ahí salen VL y composición. Solo `http(s)`; ruta local solo con `documents.allowLocalFiles` |
 
 ### 1.2 Reglas de normalización
 
@@ -103,6 +104,21 @@ Liquidez EUR;;;;1;5200,00;EUR;;;Efectivo
   "concentration": { "top5Pct": 100.0, "hhi": 0.31, "positionsCount": 4 },
   "topPositions": [ { "name": "iShares Core MSCI World", "weightPct": 39.2 } ],
   "unresolved": [ { "instrumentId": "ES0113900J37", "name": "Fondo Renta Fija Global", "reason": "sin proveedor que resuelva el ISIN" } ],
+  "documents": [
+    {
+      "instrumentId": "ES0113900J37",
+      "url": "https://gestora.example/fichas/ES0113900J37.pdf",
+      "status": "parsed",
+      "contentType": "application/pdf",
+      "bytes": 184320,
+      "sha256": "9f2c…",
+      "fetchedAt": "2026-12-11T11:00:03.120Z",
+      "cacheHit": false,
+      "nav": { "value": 15.42, "currency": "EUR", "date": "2026-12-10" },
+      "compositionEntries": 4,
+      "notes": ["VL detectado: 15.42 EUR (2026-12-10)", "Composición detectada: 4 líneas, suma 90.00 %"]
+    }
+  ],
   "highlights": [
     "El portafolio avanzó 1,47 % en la semana, impulsado por Apple Inc. (+0,32 pp).",
     "El mayor lastre fue X (-0,11 pp).",
@@ -131,6 +147,19 @@ Liquidez EUR;;;;1;5200,00;EUR;;;Efectivo
 | `lookThrough.vehicles[]` | Qué vehículos se descompusieron, con fuente, fecha de la composición y nº de líneas. |
 
 Si `lookThrough.enabled = false`, el campo llega como `null`.
+
+### 2.0b `documents[]` (fichas técnicas enlazadas)
+
+| Campo | Descripción |
+|---|---|
+| `instrumentId`, `url` | Posición y enlace tal como viene en el sheet. |
+| `status` | `parsed` (se extrajo VL o composición), `fetched-not-parsed` (descargó pero no se reconoció nada) o `error` (no se pudo descargar/leer). |
+| `contentType`, `bytes`, `sha256`, `fetchedAt`, `cacheHit` | Trazabilidad del archivo descargado. |
+| `nav` | Valor liquidativo detectado, con moneda y fecha si aparecen en la ficha. |
+| `compositionEntries` | Nº de líneas de composición extraídas. |
+| `notes` | Qué encontró el parser y avisos. |
+
+La composición y el VL de la ficha alimentan el look-through y los precios (fuente `factsheet`, calidad `medium`).
 
 ### 2.1 `Mover`
 

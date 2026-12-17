@@ -172,6 +172,19 @@ export function renderMarkdown(doc: NewsletterDocument, analysis: PeriodAnalysis
     lines.push('');
   }
 
+  if (doc.documents.length > 0) {
+    lines.push('## Fichas técnicas consultadas');
+    lines.push('');
+    lines.push('| Posición | Estado | VL | Composición | Documento |');
+    lines.push('|---|---|---:|---:|---|');
+    for (const item of doc.documents) {
+      lines.push(
+        `| ${mdCell(item.instrumentId)} | ${item.status} | ${item.nav ? fmtPrice(item.nav.value) : '—'} | ${item.compositionEntries} líneas | ${mdCell(item.url)} |`,
+      );
+    }
+    lines.push('');
+  }
+
   lines.push('## Metodología y fuentes');
   lines.push('');
   for (const [key, text] of Object.entries(doc.methodology)) lines.push(`- **${key}:** ${text}`);

@@ -82,6 +82,19 @@ El desglose "en subyacentes" de un ETF/fondo exige composición. **Elegido:** in
 
 Se calcula en **USD** (base) y se publica además en **COP**. Cada extremo de la ventana se convierte con el tipo de cambio de **su fecha** (`USDCOP=X`), de modo que la variación en COP incluye el efecto cambiario; si no hay tipo de cambio, esa moneda no se publica y queda el aviso. Nunca se asume 1.
 
+### ADR-008 — La ficha técnica enlazada en el sheet es una fuente de primera clase
+
+El sheet trae una columna `link` con la ficha del fondo/bono. **Elegido:** un paquete propio (`@nl/documents`) con cuatro piezas desacopladas:
+
+1. `DocumentFetcher`: descarga con timeout, reintentos, tamaño máximo, caché en disco y **bloqueo de IPs privadas/protocolos no http(s)** (el link lo mantiene una persona: se trata como entrada no confiable).
+2. `extractDocument`: texto desde PDF (`unpdf`/pdf.js), HTML (conservando celdas de tabla) o XLSX (`exceljs`).
+3. `parseFactsheet`: heurística conservadora de VL (valor liquidativo/NAV) con fecha y moneda, y de tabla de composición (≥ 3 líneas con `%` y suma razonable). Si no está seguro, no devuelve nada y lo dice.
+4. `FactsheetService`: orquesta, registra cada documento en `documents[]` (URL, hash, estado, VL, nº de líneas) y alimenta dos providers: `FactsheetPriceProvider` (precios) y `FactsheetCompositionProvider` (look-through).
+
+**Consecuencia clave:** una ficha es una foto de **un** día. El retorno necesita el VL anterior, por eso hay un **historial local de VL** (`navHistoryPath` + `navHistorySeedPaths`) que cada run amplía. Primera semana sin historial → `unresolved`, no un retorno inventado.
+
+**Limitación honesta:** el parser genérico cubre tablas simples; fichas reales con layouts complejos (dos columnas, tablas partidas en PDF) necesitan adaptadores por emisor. Ver «Refactor pendiente» en `PLAN_IMPLEMENTACION.md`.
+
 ### ADR-005 — Fallar suave, avisar fuerte
 
 Un subyacente sin precio **no aborta** el run. Se reporta en `manifest.warnings`, se excluye del cálculo (nunca se asume precio plano ni se rellena con 0 %) y se publica el % de cobertura. El run solo falla si no hay portafolio legible o si la cobertura cae por debajo de `quality.minCoveragePct`.
@@ -129,6 +142,7 @@ Un subyacente sin precio **no aborta** el run. Se reporta en `manifest.warnings`
 | `packages/domain` | Esquemas zod, tipos, errores, utilidades numéricas/fechas | I/O |
 | `packages/ingest` | Leer sheet (Google/CSV), mapear columnas, normalizar | Calcular retornos |
 | `packages/marketdata` | Proveedores, cache, cadena de resolución, override, FX (`fx.ts`), composición de vehículos (`composition.ts`, `yahoo-composition.ts`) | Interpretar el portafolio |
+| `packages/documents` | Descargar y parsear las fichas enlazadas (`link`): PDF/HTML/XLSX → VL + composición; historial de VL | Decidir pesos ni retornos |
 | `packages/analysis` | Periodo, retornos, contribución, desgloses, calidad, look-through (`lookthrough.ts`) | Escribir archivos |
 | `packages/report` | Render JSON/MD/HTML | Buscar datos |
 | `packages/pipeline` | Orquestar y persistir artefactos | Lógica de negocio |
@@ -147,8 +161,9 @@ Regla de dependencias: `domain ← ingest ← marketdata ← analysis ← report
 4. **Resolución de precios** por holding, en este orden:
    1. `overrides.json` (precio puesto a mano, `quality: low`, con nota).
    2. Cache en disco no vencida (`runs/.cache/<provider>/<símbolo>.json`, TTL configurable).
-   3. Proveedores en el orden configurado (`fixtures`, `yahoo`, `factsheet`).
+   3. Proveedores en el orden configurado (`factsheet`, `fixtures`, `yahoo`).
 5. **FX** si `holding.currency ≠ baseCurrency` (par `EURUSD=X` en Yahoo). Sin FX → posición marcada, no convertida.
+5b. **Fichas técnicas** (`link`): se descarga cada documento una vez por run, se extrae VL y composición, y se registra en `documents[]`.
 6. **Cálculo del periodo**: fecha fin = `asOf` (por defecto, último día hábil ≤ hoy); fecha inicio = `asOf − period.days` (7 por defecto), ajustada al último dato disponible.
 7. **Análisis**: retorno por posición, contribución (primer orden: peso inicial × retorno), top/bottom, desgloses por clase de activo/sector/país/moneda, concentración (top-5 y HHI), cobertura.
 8. **Render**: `newsletter.json`, `newsletter.md`, `newsletter.html`.

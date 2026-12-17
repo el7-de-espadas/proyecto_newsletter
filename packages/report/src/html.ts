@@ -138,6 +138,18 @@ export function renderHtml(doc: NewsletterDocument, analysis: PeriodAnalysis, me
       ${groups('Exposición por país (subyacentes)', lt.byCountry)}`;
   })();
 
+  const documentsBlock =
+    doc.documents.length === 0
+      ? ''
+      : `<h2>Fichas técnicas consultadas</h2><table><thead><tr><th>Posición</th><th>Estado</th><th class="num">VL</th><th class="num">Composición</th><th>Documento</th></tr></thead><tbody>${doc.documents
+          .map(
+            (item) =>
+              `<tr><td>${escapeHtml(item.instrumentId)}</td><td>${escapeHtml(item.status)}</td><td class="num">${
+                item.nav ? fmtPrice(item.nav.value) : '—'
+              }</td><td class="num">${item.compositionEntries}</td><td>${escapeHtml(item.url)}</td></tr>`,
+          )
+          .join('')}</tbody></table>`;
+
   const warnings =
     doc.warnings.length === 0
       ? ''
@@ -190,6 +202,7 @@ export function renderHtml(doc: NewsletterDocument, analysis: PeriodAnalysis, me
   </ul>
 
   ${unresolved}
+  ${documentsBlock}
   <h2>Metodología</h2>
   <ul>${Object.entries(doc.methodology)
     .map(([k, v]) => `<li><strong>${escapeHtml(k)}:</strong> ${escapeHtml(v)}</li>`)

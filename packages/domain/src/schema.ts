@@ -27,8 +27,32 @@ export const InstrumentSchema = z.object({
   sector: z.string().min(1).optional(),
   country: z.string().min(1).optional(),
   assetClass: z.string().min(1).optional(),
+  /** URL de la ficha técnica (PDF/HTML/XLSX) de donde salen VL y composición. */
+  link: z.string().min(1).optional(),
 });
 export type Instrument = z.infer<typeof InstrumentSchema>;
+
+/** Trazabilidad de un documento consultado durante el run (ficha técnica). */
+export const DocumentRecordSchema = z.object({
+  instrumentId: z.string(),
+  url: z.string(),
+  status: z.enum(['parsed', 'fetched-not-parsed', 'error']),
+  contentType: z.string().optional(),
+  bytes: z.number().int().optional(),
+  sha256: z.string().optional(),
+  fetchedAt: z.string().optional(),
+  cacheHit: z.boolean().optional(),
+  nav: z
+    .object({
+      value: z.number(),
+      currency: z.string().optional(),
+      date: z.string().optional(),
+    })
+    .optional(),
+  compositionEntries: z.number().int().default(0),
+  notes: z.array(z.string()).default([]),
+});
+export type DocumentRecord = z.infer<typeof DocumentRecordSchema>;
 
 export const HoldingSchema = z.object({
   instrument: InstrumentSchema,
@@ -47,7 +71,7 @@ export const PortfolioSnapshotSchema = z.object({
   baseCurrency: z.string().length(3),
   portfolioName: z.string().min(1),
   source: z.object({
-    kind: z.enum(['fixtures', 'csv', 'gsheets']),
+    kind: z.enum(['fixtures', 'csv', 'xlsx', 'gsheets']),
     ref: z.string().min(1),
   }),
   holdings: z.array(HoldingSchema).min(1),
@@ -288,6 +312,35 @@ export const NewsletterConfigSchema = z.object({
       currencies: z.array(z.string().length(3)).default([]),
     })
     .default({ currencies: [] }),
+  /** Descarga y lectura de las fichas técnicas enlazadas en el sheet (columna `link`). */
+  documents: z
+    .object({
+      enabled: z.boolean().default(true),
+      cacheDir: z.string().default('runs/.cache/documents'),
+      cacheTtlHours: z.number().nonnegative().default(168),
+      timeoutMs: z.number().int().positive().default(20000),
+      retries: z.number().int().nonnegative().default(1),
+      /** Tamaño máximo del archivo a descargar. */
+      maxBytes: z.number().int().positive().default(15_000_000),
+      /** Permite `file://` y rutas locales: solo para demo/tests, nunca en producción. */
+      allowLocalFiles: z.boolean().default(false),
+      /** Historial local de VL: una ficha trae un solo VL, el retorno necesita el de la semana anterior. */
+      navHistoryPath: z.string().default('runs/.cache/nav-history.json'),
+      navHistorySeedPaths: z.array(z.string()).default([]),
+      userAgent: z.string().default('Mozilla/5.0 (compatible; newsletter-financiero/0.1)'),
+    })
+    .default({
+      enabled: true,
+      cacheDir: 'runs/.cache/documents',
+      cacheTtlHours: 168,
+      timeoutMs: 20000,
+      retries: 1,
+      maxBytes: 15_000_000,
+      allowLocalFiles: false,
+      navHistoryPath: 'runs/.cache/nav-history.json',
+      navHistorySeedPaths: [],
+      userAgent: 'Mozilla/5.0 (compatible; newsletter-financiero/0.1)',
+    }),
   /** Descomposición de fondos y ETFs en sus subyacentes. */
   lookThrough: z
     .object({

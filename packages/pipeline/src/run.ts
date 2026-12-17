@@ -9,13 +9,19 @@ import {
   round,
   todayIn,
   type DisplayTotals,
+  type DocumentRecord,
   type LookThrough,
   type NewsletterConfig,
   type RunManifest,
   type RunStatus,
   type VehicleComposition,
 } from '@nl/domain';
-import { CsvFileSource, GoogleSheetSource, toSnapshot, type SheetSource } from '@nl/ingest';
+import { CsvFileSource, GoogleSheetSource, XlsxFileSource, toSnapshot, type SheetSource } from '@nl/ingest';
+import {
+  FactsheetPriceProvider,
+  FactsheetService,
+  type DocumentsConfig,
+} from '@nl/documents';
 import {
   ChainQuoteProvider,
   FileCache,
@@ -34,8 +40,13 @@ import { loadConfig, readJsonSafe } from './config.js';
 
 export interface RunOptions {
   configPath: string;
-  source: 'fixtures' | 'csv' | 'gsheets';
+  source: 'fixtures' | 'csv' | 'xlsx' | 'gsheets';
+  /** Ruta del CSV o Excel del portafolio (csv / xlsx / fixtures). */
+  filePath?: string | undefined;
+  /** Alias antiguo de `filePath`. */
   csvPath?: string | undefined;
+  /** Nombre de la hoja dentro del libro Excel (por defecto, la primera). */
+  sheetName?: string | undefined;
   spreadsheetId?: string | undefined;
   range?: string | undefined;
   asOf?: string | undefined;
@@ -58,12 +69,21 @@ export interface RunResult {
 async function buildSource(options: RunOptions): Promise<SheetSource> {
   if (options.sourceOverride) return options.sourceOverride;
 
-  if (options.source === 'csv' || options.source === 'fixtures') {
-    const path = options.csvPath ?? (options.source === 'fixtures' ? 'fixtures/plantilla-cartera.csv' : '');
+  const filePath = options.filePath ?? options.csvPath;
+
+  if (options.source === 'fixtures' || options.source === 'csv') {
+    const path = filePath ?? (options.source === 'fixtures' ? 'fixtures/plantilla-cartera.csv' : '');
     if (path === '') {
       throw new NewsletterError('Falta --file con la ruta del CSV del portafolio', 'CONFIG');
     }
     return new CsvFileSource(path);
+  }
+
+  if (options.source === 'xlsx') {
+    if (!filePath) {
+      throw new NewsletterError('Falta --file con la ruta del Excel del portafolio', 'CONFIG');
+    }
+    return new XlsxFileSource(filePath, options.sheetName);
   }
 
   const spreadsheetId = options.spreadsheetId ?? process.env.NEWSLETTER_SHEET_ID ?? '';
@@ -86,6 +106,7 @@ function buildProviders(
   cfg: NewsletterConfig,
   refresh: boolean | undefined,
   warnings: string[],
+  factsheet: { service: FactsheetService | null; asOf: string },
 ): { providers: QuoteProvider[]; fxProvider: QuoteProvider } {
   const cache = new FileCache(cfg.providers.cacheDir, refresh ? 0 : cfg.providers.cacheTtlHours);
   const yahoo = new YahooProvider({
@@ -105,6 +126,13 @@ function buildProviders(
         break;
       case 'yahoo':
         providers.push(yahoo);
+        break;
+      case 'factsheet':
+        if (factsheet.service) {
+          providers.push(new FactsheetPriceProvider(factsheet.service, factsheet.asOf));
+        } else {
+          warnings.push('Proveedor "factsheet" ignorado: documents.enabled = false');
+        }
         break;
       default:
         warnings.push(`Proveedor desconocido en la configuración: "${name}" (se ignora)`);
@@ -152,7 +180,16 @@ export async function runNewsletter(options: RunOptions): Promise<RunResult> {
       warnings,
     );
 
-    const { providers, fxProvider } = buildProviders(cfg, options.refresh, warnings);
+    const documentsConfig: DocumentsConfig = {
+      ...cfg.documents,
+      cacheTtlHours: options.refresh ? 0 : cfg.documents.cacheTtlHours,
+    };
+    const factsheetService = documentsConfig.enabled ? new FactsheetService(documentsConfig) : null;
+
+    const { providers, fxProvider } = buildProviders(cfg, options.refresh, warnings, {
+      service: factsheetService,
+      asOf: window.end,
+    });
     if (providers.length === 0) {
       throw new NewsletterError('No hay proveedores de precios configurados', 'CONFIG');
     }
@@ -218,6 +255,10 @@ export async function runNewsletter(options: RunOptions): Promise<RunResult> {
 
         const symbol = resolveSymbol(holding.instrument, symbolMap) ?? holding.instrument.id;
         let composition = await manual.getComposition({ instrument: holding.instrument, symbol });
+        if (!composition && factsheetService && holding.instrument.link) {
+          const outcome = await factsheetService.inspect(holding.instrument, window.end);
+          composition = outcome?.composition ?? null;
+        }
         if (!composition && yahooComposition) {
           composition = await yahooComposition.getComposition({ instrument: holding.instrument, symbol });
         }
@@ -231,6 +272,13 @@ export async function runNewsletter(options: RunOptions): Promise<RunResult> {
       warnings.push(...lookThrough.warnings);
     }
 
+    const documents: DocumentRecord[] = factsheetService?.records() ?? [];
+    for (const record of documents) {
+      if (record.status === 'error') {
+        warnings.push(`Documento ${record.instrumentId}: ${record.notes.join('; ')}`);
+      }
+    }
+
     const meta: NewsletterMeta = {
       title: cfg.output.title,
       generatedAt: new Date().toISOString(),
@@ -242,6 +290,7 @@ export async function runNewsletter(options: RunOptions): Promise<RunResult> {
       sources: resolved.stats.filter((s) => s.quotes > 0 || s.errors > 0),
       display,
       lookThrough,
+      documents,
     };
 
     const document = buildNewsletterDocument(analysis, meta);

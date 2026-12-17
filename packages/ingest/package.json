@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@nl/domain": "workspace:*",
+    "exceljs": "^4.4.0",
     "googleapis": "^191.0.0"
   }
 }
