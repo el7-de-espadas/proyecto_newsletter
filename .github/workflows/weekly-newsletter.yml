@@ -26,12 +26,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
+      # No se pasa `version`: la toma de package.json -> packageManager (pnpm@11.11.0).
+      # Poner las dos cosas hace que action-setup falle por versiones duplicadas.
       - name: pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 11
+        uses: pnpm/action-setup@v6
 
       - name: Node
         uses: actions/setup-node@v4
