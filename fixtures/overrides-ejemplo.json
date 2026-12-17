@@ -1,0 +1,14 @@
+{
+  "ES0113900J37": {
+    "price": 15.42,
+    "startPrice": 15.31,
+    "asOf": "2026-12-10",
+    "note": "VL de la ficha de la gestora (demo)"
+  },
+  "US91282CJL63": {
+    "price": 99.1,
+    "startPrice": 98.75,
+    "asOf": "2026-12-10",
+    "note": "precio de cierre del bono en % del nominal (demo)"
+  }
+}

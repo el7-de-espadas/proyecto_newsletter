@@ -1,0 +1,68 @@
+name: newsletter-semanal
+
+on:
+  schedule:
+    # Lunes 11:00 UTC = 06:00 America/Bogota. Minuto no redondeado: GH Actions
+    # se congestiona al inicio de cada hora.
+    - cron: "7 11 * * 1"
+      timezone: "America/Bogota"
+  workflow_dispatch:
+    inputs:
+      as_of:
+        description: "Fecha de corte (YYYY-MM-DD). Vacío = hoy."
+        required: false
+        type: string
+
+concurrency:
+  group: newsletter-semanal
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Verificar
+        run: pnpm verify
+
+      - name: Generar newsletter
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          NEWSLETTER_SOURCE: gsheets
+          NEWSLETTER_SHEET_ID: ${{ vars.NEWSLETTER_SHEET_ID }}
+          NEWSLETTER_SHEET_RANGE: ${{ vars.NEWSLETTER_SHEET_RANGE }}
+          NEWSLETTER_AS_OF: ${{ inputs.as_of }}
+        run: pnpm newsletter -- --source gsheets --refresh
+
+      - name: Publicar artefactos
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newsletter-${{ github.run_id }}
+          path: |
+            runs/**/newsletter.json
+            runs/**/newsletter.md
+            runs/**/newsletter.html
+            runs/**/manifest.json
+          if-no-files-found: warn
+          retention-days: 90

@@ -1,0 +1,7 @@
+nombre;ticker;isin;tipo;cantidad;valor_mercado;moneda;sector;pais;clase_activo
+Apple Inc.;AAPL;US0378331005;accion;150;50815,50;USD;Tecnologia;US;Renta variable
+Microsoft Corp.;MSFT;US5949181045;accion;60;28338,00;USD;Tecnologia;US;Renta variable
+iShares Core MSCI World;IWDA.AS;IE00B4L5Y983;etf;320;47641,33;EUR;Multisector;IE;Renta variable
+Fondo Renta Fija Global;;ES0113900J37;fondo;1200;21686,69;EUR;Renta fija;ES;Renta fija
+Bono Soberano US 2032;US91282CJL63;;bono;500;49550,00;USD;Renta fija;US;Renta fija
+Liquidez USD;;;;1;5200,00;USD;;;Efectivo

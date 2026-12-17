@@ -1,0 +1,38 @@
+{
+  "portfolio": { "name": "Cartera modelo", "baseCurrency": "USD" },
+  "period": { "days": 7, "timezone": "America/Bogota" },
+  "sheet": {
+    "columns": {
+      "name": "nombre",
+      "symbol": "ticker",
+      "isin": "isin",
+      "kind": "tipo",
+      "quantity": "cantidad",
+      "value": "valor_mercado",
+      "currency": "moneda",
+      "sector": "sector",
+      "country": "pais",
+      "assetClass": "clase_activo"
+    }
+  },
+  "providers": {
+    "order": ["overrides", "yahoo"],
+    "fixturesPath": "fixtures/precios-ejemplo.json",
+    "overridesPath": "fixtures/overrides-ejemplo.json",
+    "symbolMapPath": "config/symbol-map.json",
+    "cacheDir": "runs/.cache",
+    "cacheTtlHours": 12,
+    "retries": 2,
+    "timeoutMs": 20000
+  },
+  "quality": { "minCoveragePct": 90, "topMovers": 5 },
+  "display": { "currencies": ["COP"] },
+  "lookThrough": {
+    "enabled": true,
+    "maxRows": 15,
+    "manualPath": "config/composiciones.json",
+    "useYahoo": true,
+    "minVehicleWeightPct": 0.5
+  },
+  "output": { "dir": "runs", "title": "Newsletter semanal de portafolio" }
+}

@@ -1,0 +1,8 @@
+packages:
+  - "packages/*"
+  - "apps/*"
+
+# pnpm 11 pide autorización explícita para scripts de instalación.
+# esbuild (vía tsx/vitest) necesita ejecutar el suyo para descargar el binario.
+allowBuilds:
+  esbuild: true

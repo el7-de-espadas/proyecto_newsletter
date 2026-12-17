@@ -1,0 +1,15 @@
+{
+  "name": "@nl/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/main.ts",
+  "exports": {
+    ".": {
+      "default": "./src/main.ts"
+    }
+  },
+  "dependencies": {
+    "@nl/pipeline": "workspace:*"
+  }
+}

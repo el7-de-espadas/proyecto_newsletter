@@ -1,0 +1,17 @@
+{
+  "name": "@nl/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/main.ts",
+  "exports": {
+    ".": {
+      "default": "./src/main.ts"
+    }
+  },
+  "dependencies": {
+    "@nl/domain": "workspace:*",
+    "@nl/marketdata": "workspace:*",
+    "@nl/pipeline": "workspace:*"
+  }
+}

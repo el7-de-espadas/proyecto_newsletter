@@ -1,0 +1,2 @@
+# Normaliza finales de línea en el repo (LF); evita ruido entre Windows y el runner Linux de Actions.
+* text=auto eol=lf

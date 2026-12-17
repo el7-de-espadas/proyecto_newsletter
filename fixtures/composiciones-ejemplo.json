@@ -1,0 +1,22 @@
+{
+  "IWDA.AS": {
+    "source": "Ficha mensual del ETF (datos de demo)",
+    "asOf": "2026-09-30",
+    "entries": [
+      { "name": "Apple Inc.", "symbol": "AAPL", "weight": 5.0, "sector": "Tecnología", "country": "US" },
+      { "name": "Microsoft Corp.", "symbol": "MSFT", "weight": 4.4, "sector": "Tecnología", "country": "US" },
+      { "name": "NVIDIA Corp.", "symbol": "NVDA", "weight": 4.1, "sector": "Tecnología", "country": "US" },
+      { "name": "Amazon.com Inc.", "symbol": "AMZN", "weight": 2.4, "sector": "Consumo discrecional", "country": "US" },
+      { "name": "Meta Platforms Inc.", "symbol": "META", "weight": 1.4, "sector": "Comunicaciones", "country": "US" }
+    ]
+  },
+  "ES0113900J37": {
+    "source": "Ficha de la gestora (datos de demo)",
+    "asOf": "2026-11-30",
+    "entries": [
+      { "name": "Bono España 2032", "weight": 30, "sector": "Renta fija soberana", "country": "ES" },
+      { "name": "Bono Francia 2034", "weight": 25, "sector": "Renta fija soberana", "country": "FR" },
+      { "name": "Bono Italia 2033", "weight": 20, "sector": "Renta fija soberana", "country": "IT" }
+    ]
+  }
+}

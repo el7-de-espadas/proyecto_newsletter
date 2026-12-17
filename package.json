@@ -1,0 +1,27 @@
+{
+  "name": "newsletter-financiero",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.11.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "verify": "pnpm typecheck && pnpm test",
+    "newsletter": "tsx apps/cli/src/main.ts",
+    "worker": "tsx apps/worker/src/main.ts",
+    "demo": "tsx apps/cli/src/main.ts --source fixtures --as-of 2026-12-10 --out runs/demo",
+    "check:sources": "tsx apps/cli/src/check-sources.ts",
+    "check:composition": "tsx apps/cli/src/check-composition.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

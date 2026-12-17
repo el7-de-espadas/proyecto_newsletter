@@ -1,0 +1,16 @@
+node_modules/
+runs/
+!runs/.gitkeep
+dist/
+*.log
+
+# Credenciales y datos de cartera: nunca al repositorio
+.env
+.env.*
+!.env.example
+*service-account*.json
+*.pem
+# Precios puestos a mano (contiene datos de cartera): se versiona solo el ejemplo
+config/overrides.json
+
+.servicode/
